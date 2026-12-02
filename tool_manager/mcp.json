@@ -1,0 +1,10 @@
+{
+    "selenium-bot": {
+        "command": "python",
+        "args": [".tools/mcp/selenium_bot.py"],
+        "env": {
+            "SELENIUM_BOT_HEADLESS": "0",
+            "SELENIUM_BOT_DRIVER_PATH": "D:/projects/TestAgent/data/driver/chromedriver-158.exe"
+        }
+    }
+}

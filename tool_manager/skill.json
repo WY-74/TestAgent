@@ -1,0 +1,15 @@
+{
+    "_comment": "当前skill暂不支持, 我们认为case本身就可以充当skill的作用",
+    "norm": {
+        "skill_path": ".agents/skills/norm",
+        "need_tools": ["norm", "data_from_lixinger"]
+    },
+    "data_from_lixinger": {
+        "skill_path": ".agents/skills/data_from_lixinger",
+        "need_tools": ["data_from_lixinger", "data_from_local"]
+    },
+    "verify_strategy": {
+        "skill_path": ".agents/skills/verify_strategy",
+        "need_tools": ["data_from_local", "strategy"]
+    }
+}
