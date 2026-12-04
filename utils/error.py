@@ -12,3 +12,7 @@ class AgentInitError(Exception):
 
 class YamlLoadError(Exception):
     """Failed to load YAML file."""
+
+
+class YamlCasesFormatError(Exception):
+    """YAML cases format is incorrect."""

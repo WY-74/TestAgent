@@ -1,4 +1,3 @@
-import json
 from pydantic import BaseModel
 from typing import Any, Awaitable, Callable
 from tool_manager.manager import ToolManager
@@ -13,8 +12,8 @@ ResultHandler = Callable[[str, str], Awaitable[Any]]
 
 
 class RunTime:
-    def __init__(self, max_loops: int = 5):
-        self.max_loops = max_loops
+    def __init__(self):
+        self.max_loops = 20
 
     async def run(
         self,

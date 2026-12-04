@@ -23,7 +23,7 @@ class ToolManager:
             return str(value)
 
         if value.startswith("${") and value.endswith("}"):
-            return os.environ.get(value[2:-1], '')
+            return os.environ.get(value[2:-1], "")
         return value
 
     def _load_mcp_config(self):
@@ -49,7 +49,7 @@ class ToolManager:
         params = StdioServerParameters(
             command=cfg["command"],
             args=cfg.get("args", []),
-            env=cfg.get("env", {}),
+            env={**os.environ, **cfg.get("env", {})},
         )
 
         async with stdio_client(params) as (read_stream, write_stream):
