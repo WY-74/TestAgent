@@ -1,4 +1,7 @@
 .vscode/
 .venv/
+.vite/
 data/
 __pycache__/
+dist/
+node_modules/

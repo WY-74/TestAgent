@@ -56,7 +56,9 @@ def _create_driver():
 
 @asynccontextmanager
 async def selenium_lifespan(_server: MCPServer):
-    driver = await asyncio.to_thread(_create_driver, )
+    driver = await asyncio.to_thread(
+        _create_driver,
+    )
 
     try:
         yield {"driver": driver}
@@ -118,7 +120,7 @@ def navigate(
     ctx: Context,
     url: str,
 ) -> str:
-    """Open the specified URL within the allowed domains."""
+    """Open the specified URL."""
     driver = _driver(ctx)
 
     driver.get(url)
@@ -145,16 +147,21 @@ def click(
     time.sleep(0.5)
     after = driver.current_url
 
-    return json.dumps({"result": "Click successful. " + (f"URL changed from {before} to {after}" if before != after else ", URL unchanged")})
+    return json.dumps(
+        {
+            "result": "Click successful. "
+            + (f"URL changed from {before} to {after}" if before != after else ", URL unchanged")
+        }
+    )
 
 
 @mcp.tool()
 def type_text(
-        ctx: Context,
-        ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
-        text: str,
-        press_enter: bool = False
-    ) -> str:
+    ctx: Context,
+    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    text: str,
+    press_enter: bool = False,
+) -> str:
     """Enter text into the input field corresponding to the `ref`; pressing Enter is optional."""
     try:
         el = _el(_driver(ctx), ref)
@@ -163,7 +170,7 @@ def type_text(
             {"error": f"The ref({ref}) does not exist or has expired; please call get_page_snapshot again."},
             ensure_ascii=False,
         )
-    
+
     el.clear()
     el.send_keys(text)
     if press_enter:
@@ -173,10 +180,10 @@ def type_text(
 
 @mcp.tool()
 def select_option(
-        ctx: Context,
-        ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
-        text: str
-    ) -> str:
+    ctx: Context,
+    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    text: str,
+) -> str:
     """Select from the drop-down box based on the visible text."""
     try:
         el = _el(_driver(ctx), ref)
@@ -227,10 +234,10 @@ def assert_url_contains(ctx: Context, text: str) -> str:
 
 @mcp.tool()
 def assert_element_text(
-        ctx: Context,
-        ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
-        expected: str
-    ) -> str:
+    ctx: Context,
+    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    expected: str,
+) -> str:
     """Assert that the text of the ref element contains the expected value."""
     try:
         actual = _el(_driver(ctx), ref).text

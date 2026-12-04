@@ -2,7 +2,7 @@ import re
 import yaml
 from pathlib import Path
 from typing import Any
-from utils.error import YamlLoadError
+from utils.error import YamlLoadError, YamlCasesFormatError
 
 
 class _VarLoader(yaml.SafeLoader):
@@ -78,3 +78,24 @@ def load_yaml(file_path: str | Path) -> Any:
         return None
 
     return _resolve_vars(data, vars)
+
+
+def cases_format_detection(cases: list) -> bool:
+    if not isinstance(cases, list) or not cases:
+        raise YamlCasesFormatError("The top level of the YAML must be a non-empty list of cases.")
+
+    if not all(isinstance(case, dict) and len(case) == 1 for case in cases):
+        raise YamlCasesFormatError("Each case must be a mapping containing only one case_id.")
+
+    for case in cases:
+        ((_, detail),) = case.items()
+        required = {"title", "description", "steps", "expected"}
+        missing = required - detail.keys()
+
+        if not isinstance(detail, dict):
+            raise YamlCasesFormatError(f"Case must be a mapping.")
+
+        if missing:
+            raise YamlCasesFormatError(f"Missing required fields: {missing}")
+
+    return True
