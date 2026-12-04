@@ -48,26 +48,6 @@ function App() {
     refreshStatus();
   }, []);
 
-  async function initializeSystem() {
-    setBusy(true);
-    setNotice('');
-
-    try {
-      const response = await fetch(`${API}/api/v1/initialization`, {
-        method: 'POST',
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail);
-
-      setNotice(data.message);
-      await refreshStatus();
-    } catch (error) {
-      setNotice(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function executeCases() {
     if (!file) return;
 
@@ -183,20 +163,7 @@ function App() {
               </section>
             )}
           </>
-        ) : (
-          <section className="card init">
-            <div className="icon">✳</div>
-            <h2>准备运行环境</h2>
-            <p>根据项目根目录的 config.ini 生成配置结构文件。</p>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={initializeSystem}
-            >
-              {busy ? '正在初始化…' : '开始初始化　→'}
-            </button>
-          </section>
-        )}
+        ) : null}
 
         {notice && <div className="notice">{notice}</div>}
         <footer>TestAgent · Case 驱动测试自动化</footer>
@@ -206,3 +173,4 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(<App />);
+

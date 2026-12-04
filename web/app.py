@@ -6,7 +6,7 @@ import logging
 import uuid
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import File, FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from agent import TestAgent
@@ -38,18 +38,6 @@ def _exception_message(exc: BaseException) -> str:
 @app.get("/api/v1/status")
 async def get_status():
     return {"initialized": True}
-
-
-@app.post("/api/v1/initialization")
-async def initialize():
-    try:
-        from utils.args_loader import _init
-
-        _init()
-        return {"initialized": True, "message": "初始化完成"}
-    except Exception as exc:
-        logger.exception("System initialization failed")
-        raise HTTPException(status_code=500, detail=_exception_message(exc)) from exc
 
 
 @app.post("/api/v1/case-runs")
