@@ -3,14 +3,12 @@
 import asyncio
 import json
 import logging
-import uuid
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from fastapi import File, FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from agent import TestAgent
-from tool_manager.manager import ToolManager
+from core import run
 from utils.yaml_loader import load_yaml, cases_format_detection
 
 logger = logging.getLogger(__name__)
@@ -51,7 +49,7 @@ async def run_cases(file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="YAML 文件不能超过 2 MB")
 
     path = None
-    run_id = uuid.uuid4().hex
+    run_id = None
     try:
         with NamedTemporaryFile(mode="wb", suffix=suffix, delete=False) as tmp:
             tmp.write(content)
@@ -67,18 +65,15 @@ async def run_cases(file: UploadFile = File(...)):
 
         try:
             async with RUN_LOCK:
-                agent = TestAgent()
-                manager = ToolManager()
-                async with manager.lifespan():
-                    results = await agent.run(cases, manager, run_id=run_id)
+                run_id, results = await run(cases)
             parsed = [json.loads(result) if isinstance(result, str) else result for result in results]
             return {"run_id": run_id, "count": len(parsed), "results": parsed}
         except Exception as exc:
-            logger.exception("Case run %s failed", run_id)
+            logger.exception("Case run %s failed", run_id or "unknown")
             raise HTTPException(
                 status_code=500,
                 detail=f"Case execution failed: {_exception_message(exc)}",
-                headers={"X-Run-ID": run_id},
+                headers={"X-Run-ID": run_id} if run_id else None,
             ) from exc
     finally:
         if path is not None:

@@ -2,11 +2,11 @@ import json
 from typing import List, Callable
 from openai.types.chat import ChatCompletionMessageFunctionToolCall
 
-from tool_manager.manager import ToolManager
+from .tool_manager.manager import ToolManager
 from model.llm import LLM
-from messages import Messages
-from runtime import RunTime
-from prompts.loader import load_system_prompt, load_user_prompt
+from .messages import Messages
+from .runtime import RunTime
+from .prompts.loader import load_system_prompt, load_user_prompt
 
 
 class TestAgent:
@@ -35,11 +35,11 @@ class TestAgent:
 
         return results
 
-    def _init_messages(self) -> Messages:
+    def _init_messages(self) -> None:
         system_prompt = load_system_prompt()
         self.messages.add_message("system", system_prompt)
 
-    def _handle_action(self, tool_manager: ToolManager, *args, **kwargs) -> Callable:
+    def _handle_action(self, tool_manager: ToolManager) -> Callable:
         async def handler(tc: ChatCompletionMessageFunctionToolCall):
             result = await tool_manager.call_mcp_tool(tc.function.name, json.loads(tc.function.arguments or "{}"))
             return result
