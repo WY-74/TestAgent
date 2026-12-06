@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import Any, Awaitable, Callable
 from .tool_manager.manager import ToolManager
-from model.llm import LLM
+from .model.llm import LLM
 from .messages import Messages
 
 ActionHandler = Callable[[str, str], Awaitable[Any]]

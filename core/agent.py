@@ -3,7 +3,7 @@ from typing import List, Callable
 from openai.types.chat import ChatCompletionMessageFunctionToolCall
 
 from .tool_manager.manager import ToolManager
-from model.llm import LLM
+from .model.llm import LLM
 from .messages import Messages
 from .runtime import RunTime
 from .prompts.loader import load_system_prompt, load_user_prompt

@@ -23,7 +23,7 @@ pip install -r requirements.txt
 安装前端依赖：
 
 ```bash
-cd frontend
+cd web/frontend
 npm install
 ```
 
@@ -34,13 +34,13 @@ npm install
 在项目根目录启动后端：
 
 ```bash
-uvicorn web.app:app --reload
+uvicorn web.backend.app:app --reload
 ```
 
 另开终端启动前端：
 
 ```bash
-cd frontend
+cd web/frontend
 npm run dev
 ```
 
@@ -97,10 +97,12 @@ YAML 顶层必须是非空列表，每个用例是只包含一个用例 ID 的�
 
 ```text
 core/       agent、运行时和工具管理
-model/      模型接入
+  model/    模型接入
 utils/      参数、YAML、配置和浏览器工具
-web/        FastAPI 后端
-frontend/   React + Vite 前端
+web/        Web 应用
+  backend/  FastAPI 后端
+    app.py
+  frontend/ React + Vite 前端
 data/       项目运行所需数据
 ```
 
