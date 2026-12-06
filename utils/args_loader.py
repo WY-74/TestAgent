@@ -20,6 +20,7 @@ def parse_args(argv=None) -> Namespace:
 
 
 def _init():
+    # Currently not in use
     cpath = Path(__file__).resolve().parent.parent / "config.ini"
 
     parser = ConfigParser()

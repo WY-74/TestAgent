@@ -9,8 +9,8 @@ class Messages:
         self.messages: List[Dict[str, Any]] = []
         self._prompts_dir = Path(__file__).resolve().parent / "prompts"
 
-    def reset_context(self):
-        self.messages = []
+    def reset_messages(self):
+        self.messages = self.messages[:1]
 
     def add_message(self, role: str, content: Any):
         if not isinstance(content, str):

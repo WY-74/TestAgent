@@ -1,6 +1,6 @@
 from pathlib import Path
 
-PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+PROMPTS_DIR = Path(__file__).resolve().parent
 
 
 def _load_prompt(name: str) -> str:
@@ -21,7 +21,6 @@ def load_user_prompt(case_detail: dict) -> str:
         prompt = prompt.format(
             title=case_detail["title"],
             description=case_detail["description"],
-            allowed_hosts=case_detail["allowed_hosts"],
             steps=steps,
             expected=case_detail["expected"],
         )
