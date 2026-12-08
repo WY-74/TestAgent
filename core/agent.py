@@ -21,15 +21,20 @@ class TestAgent:
 
         for case in cases:
             ((case_id, detail),) = case.items()
+            self.messages.add_message("system", f"CaseId: {case_id};")
             self.messages.add_message("user", load_user_prompt(case_detail=detail))
 
-            result = await self.runner.run(
-                self.model,
-                self.messages,
-                tool_manager,
-                result_handler=self._handle_result(case_id),
-                action_handler=self._handle_action(tool_manager),
-            )
+            try:
+                result = await self.runner.run(
+                    self.model,
+                    self.messages,
+                    tool_manager,
+                    result_handler=self._handle_result(case_id),
+                    action_handler=self._handle_action(tool_manager),
+                )
+            except Exception as e:
+                result = json.dumps({"status": "FAIL", "case_id": case_id, "reason": str(e)})
+
             results.append(result)
             self.messages.reset_messages()
 

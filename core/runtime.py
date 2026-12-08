@@ -1,11 +1,19 @@
-from pydantic import BaseModel
+import json
+from pydantic import BaseModel, ValidationError
 from typing import Any, Awaitable, Callable
+
 from .tool_manager.manager import ToolManager
 from .model.llm import LLM
 from .messages import Messages
+from utils.error import RunTimeError
 
 ActionHandler = Callable[[str, str], Awaitable[Any]]
 ResultHandler = Callable[[str, str], Awaitable[Any]]
+
+
+class RunTimeResult(BaseModel):
+    result: str
+    reason: str
 
 
 class RunTime:
@@ -31,6 +39,13 @@ class RunTime:
             # Handle results from the LLM response
             if not response.tool_calls:
                 result = await result_handler(response.content)
+
+                try:
+                    _ = RunTimeResult.model_validate_json(result)
+                except (json.JSONDecodeError, ValidationError) as e:
+                    messages.add_message("user", f"Error parsing result: {str(e)}")
+                    continue
+
                 return result
 
             # Handle action from the LLM response
@@ -38,4 +53,4 @@ class RunTime:
                 observation = await action_handler(tc)
                 messages.add_tool_result_message(tc.id, tc.function.name, observation)
 
-        # raise Exception("[任务步数不足]很遗憾未能完成任务!")
+        raise RunTimeError("Exceeded max_loops")
