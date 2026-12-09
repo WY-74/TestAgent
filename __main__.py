@@ -13,7 +13,8 @@ async def main(argv=None) -> int:
     cases_format_detection(cases)
 
     run_id, reports = await run(cases)
-    print(reports)
+    for report in reports:
+        print(report)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 import json
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 from typing import Any, Awaitable, Callable
 
 from .tool_manager.manager import ToolManager
@@ -9,11 +9,6 @@ from utils.error import RunTimeError
 
 ActionHandler = Callable[[str, str], Awaitable[Any]]
 ResultHandler = Callable[[str, str], Awaitable[Any]]
-
-
-class RunTimeResult(BaseModel):
-    result: str
-    reason: str
 
 
 class RunTime:
@@ -38,12 +33,10 @@ class RunTime:
 
             # Handle results from the LLM response
             if not response.tool_calls:
-                result = await result_handler(response.content)
-
                 try:
-                    _ = RunTimeResult.model_validate_json(result)
-                except (json.JSONDecodeError, ValidationError) as e:
-                    messages.add_message("user", f"Error parsing result: {str(e)}")
+                    result = await result_handler(response.content)
+                except Exception as e:
+                    messages.add_message("user", str(e))
                     continue
 
                 return result

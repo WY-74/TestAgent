@@ -45,10 +45,6 @@ SYSTEM_PROMPT = """判断图片内容是否与描述相符
 assert: 图片是否符合描述, PASS表示符合, FAIL表示不符合
 reason: 符合或者不符合的原因
 
-例如:
-PASS: 图片中明确存在弹窗, 并显示 "成功".
-FAIL: 图片中未出现预期的弹窗.
-
 # 注意:
 1. 请一定严格遵守输出格式."""
 
@@ -168,19 +164,6 @@ def get_page_snapshot(ctx: Context) -> str:
             "visible_text": _body_text(driver)[:1500],
         },
         ensure_ascii=False,
-    )
-
-
-@mcp.tool()
-def take_screenshot(ctx: Context, case_id: Annotated[str, "The CaseId associated with the current process"]) -> str:
-    """Save a screenshot of the current page for evidentiary purposes."""
-    driver = _driver(ctx)
-    screenshot_dir = _screenshot_dir(ctx)
-
-    screenshot_path = _get_screenshot(driver, screenshot_dir, case_id)
-
-    return json.dumps(
-        {"result": f"Evidence collection completed", "screenshot_path": f"{screenshot_path}"}, ensure_ascii=False
     )
 
 
@@ -362,17 +345,15 @@ def wait_for_text(
 @mcp.tool()
 async def assert_element_visible(
     ctx: Context,
-    final_step_screenshot_path: Annotated[
-        str, "Path to the screenshot taken upon completion of the final step of the case"
-    ],
-    expected: Annotated[str, "The expected of the case"],
+    final_step_screenshot_path: Annotated[str, "The last screenshot saved in the case"],
+    expected: Annotated[str, "The complete content of the 'expected' field"],
 ) -> str:
     """Assert whether a specified element exists on the page"""
     vision_judge = _vision_judge(ctx)
     result = await vision_judge.response_with_image(final_step_screenshot_path, expected)
     assert_result, reason = result.split(":", 1)
 
-    return json.dumps({"result": assert_result, "reason": reason}, ensure_ascii=False)
+    return json.dumps({"assert_result": assert_result.strip(), "reason": reason.strip()}, ensure_ascii=False)
 
 
 # @mcp.tool()
