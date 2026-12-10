@@ -13,7 +13,8 @@ class MCP(TypedDict):
 
 
 class ToolManager:
-    def __init__(self):
+    def __init__(self, run_id: str):
+        self.run_id = run_id
         self.sessions: Dict = {}  # MCPServer and SkillServer
         self.mcp: Dict[str, MCP] = {}  # MCPServerName.ToolName -> {"session": ..., "tool": ...}
         self.skill = {}
@@ -49,7 +50,7 @@ class ToolManager:
         params = StdioServerParameters(
             command=cfg["command"],
             args=cfg.get("args", []),
-            env={**os.environ, **cfg.get("env", {})},
+            env={**os.environ, **cfg.get("env", {}), "RUN_ID": self.run_id},
         )
 
         async with stdio_client(params) as (read_stream, write_stream):

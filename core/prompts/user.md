@@ -1,5 +1,6 @@
-**用例:** {title}
-**任务描述:** {description}
-**步骤:**
+**title:** {title}
+**description:** {description}
+**steps:**
 {steps}
-**预期结果:** {expected}
+
+**expected:** {expected}

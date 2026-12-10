@@ -10,6 +10,10 @@ class AgentInitError(Exception):
     """Failed to initialize the agent."""
 
 
+class RunTimeError(Exception):
+    """An error occurred during runtime."""
+
+
 class YamlLoadError(Exception):
     """Failed to load YAML file."""
 
