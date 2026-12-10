@@ -2,7 +2,6 @@ import os
 import sys
 import time
 import json
-import base64
 import asyncio
 from pathlib import Path
 from typing import Literal, Annotated
@@ -13,71 +12,9 @@ from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import Select
 from selenium.webdriver.chrome.service import Service
 from mcp.server.mcpserver import MCPServer, Context
-from openai import AsyncOpenAI
 
-SNAPSHOT_JS = """
-document.querySelectorAll('[data-agent-ref]').forEach(e => e.removeAttribute('data-agent-ref'));
-const sel = 'a,button,input,select,textarea,[role=button],[role=link],[role=menuitem],[onclick]';
-const out = []; let i = 0;
-for (const el of document.querySelectorAll(sel)) {
-  const r = el.getBoundingClientRect();
-  const st = getComputedStyle(el);
-  if (r.width === 0 || r.height === 0 || st.visibility === 'hidden' || st.display === 'none') continue;
-  i++;
-  const ref = 'e' + i;
-  el.setAttribute('data-agent-ref', ref);
-  out.push({
-    ref, tag: el.tagName.toLowerCase(), type: el.type || '',
-    text: (el.innerText || el.value || '').trim().slice(0, 60),
-    placeholder: el.placeholder || '', name: el.name || '',
-    aria: el.getAttribute('aria-label') || '', disabled: !!el.disabled
-  });
-  if (i >= 100) break;
-}
-return out;
-"""
-
-SYSTEM_PROMPT = """判断图片内容是否与描述相符
-# 输出时你必须严格遵守以下格式:
-{assert}: {reason}
-
-其中
-assert: 图片是否符合描述, PASS表示符合, FAIL表示不符合
-reason: 符合或者不符合的原因
-
-# 注意:
-1. 请一定严格遵守输出格式."""
-
-
-class VisionJudge:
-    def __init__(self):
-        self.model = os.environ["SELENIUM_BOT_VISION_MODEL"]
-        self.client = AsyncOpenAI(
-            api_key=os.environ["SELENIUM_BOT_VISION_API_KEY"],
-            base_url=os.environ["SELENIUM_BOT_VISION_BASE_URL"],
-        )
-
-    async def response_with_image(self, image_path: str, text: str):
-        with open(image_path, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("utf-8")
-
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": text},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
-                        },
-                    ],
-                },
-            ],
-        )
-        return response.choices[0].message.content
+from .js_script import SNAPSHOT_JS
+from .vision_judge import VisionJudge
 
 
 def _create_driver():
@@ -333,12 +270,10 @@ def wait_for_text(
 
 """
 断言角度
-1. 存在性断言: 存在/不存在、数量
-2. 内容断言: 文本、值
-3. 状态断言: 可用/禁用
-4. 结构断言: 位置、布局
-5. 页面/导航断言(暂时不考虑): URL、标题、刷新、路由、权限
-6. 业务/视觉断言(暂时不考虑)：数据一致性、持久化、接口结果、截图、可访问性
+1. 状态断言: 可用/禁用
+2. 结构断言: 位置、布局
+3. 页面/导航断言(暂时不考虑): URL、标题、刷新、路由、权限
+4. 业务/视觉断言(暂时不考虑)：数据一致性、持久化、接口结果、截图、可访问性
 """
 
 
@@ -354,6 +289,24 @@ async def assert_element_visible(
     assert_result, reason = result.split(":", 1)
 
     return json.dumps({"assert_result": assert_result.strip(), "reason": reason.strip()}, ensure_ascii=False)
+
+
+# 针对数量, 但方案不是很好，本质是类似get_page_snapshot
+# 后续处理 存在性断言-数量, 例如断言列表中增加或移除item
+# @mcp.tool()
+# def assert_list_count_delta(
+#     ctx: Context,
+#     list_ref: Annotated[str, "Candidate ref from the latest get_list_structure_summary"],
+#     previous_count: Annotated[int, "Count captured before the page action"],
+#     expected_delta: Annotated[int, "Expected count change, use 1 to assert one item was added"],
+# ) -> str:
+#     """Recount a selected repeated-structure list and assert its change from the saved before-count."""
+#     result = _driver(ctx).execute_script(LIST_COUNT_JS, list_ref)
+#     if "error" in result:
+#         return json.dumps({"assert_result": "FAIL", "reason": result["error"]}, ensure_ascii=False)
+#     actual_delta = result["count"] - int(previous_count)
+#     passed = actual_delta == int(expected_delta)
+#     return json.dumps({"assert_result": "PASS" if passed else "FAIL", "previous_count": int(previous_count), "current_count": result["count"], "expected_delta": int(expected_delta), "actual_delta": actual_delta, "reason": f"列表数量变化{actual_delta}，预期变化{expected_delta}"}, ensure_ascii=False)
 
 
 # @mcp.tool()
