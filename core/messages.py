@@ -14,7 +14,7 @@ class Messages:
 
     def add_message(self, role: str, content: Any):
         if not isinstance(content, str):
-            content = json.dumps(content)  # The chat.completions must be a Dict(str, str) as messages
+            content = json.dumps(content, ensure_ascii=False)
 
         message = {"role": role, "content": content}
         self.messages.append(message)
