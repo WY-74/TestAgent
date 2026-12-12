@@ -1,17 +1,30 @@
 SNAPSHOT_JS = """
-document.querySelectorAll('[data-agent-ref]').forEach(e => e.removeAttribute('data-agent-ref'));
+let i = 0;
 const sel = 'a,button,input,select,textarea,[role=button],[role=link],[role=menuitem],[onclick]';
-const out = []; let i = 0;
+const out = [];
+const cssPath = el => {
+  const parts = [];
+  while (el && el.nodeType === Node.ELEMENT_NODE) {
+    let part = el.tagName.toLowerCase();
+    let index = 1;
+    for (let sibling = el.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (sibling.tagName === el.tagName) index++;
+    }
+    part += `:nth-of-type(${index})`;
+    parts.unshift(part);
+    el = el.parentElement;
+  }
+  return parts.join(' > ');
+};
 for (const el of document.querySelectorAll(sel)) {
   const r = el.getBoundingClientRect();
   const st = getComputedStyle(el);
   if (r.width === 0 || r.height === 0 || st.visibility === 'hidden' || st.display === 'none') continue;
   i++;
-  const ref = 'e' + i;
-  el.setAttribute('data-agent-ref', ref);
+  const selector = cssPath(el);
   out.push({
-    ref, tag: el.tagName.toLowerCase(), type: el.type || '',
-    text: (el.innerText || el.value || '').trim().slice(0, 60),
+    selector, tag: el.tagName.toLowerCase(), type: el.type || '',
+    text: (el.innerText || el.value || '').trim().slice(0, 100),
     placeholder: el.placeholder || '', name: el.name || '',
     aria: el.getAttribute('aria-label') || '', disabled: !!el.disabled
   });

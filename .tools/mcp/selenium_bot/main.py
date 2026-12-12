@@ -16,6 +16,10 @@ from mcp.server.mcpserver import MCPServer, Context
 from .js_script import SNAPSHOT_JS
 from .vision_judge import VisionJudge
 
+ELEMENT_REF_TTL_SECONDS = 2 * 60
+
+# Shadow DOM 缺陷
+
 
 def _create_driver():
     opts = webdriver.ChromeOptions()
@@ -47,7 +51,13 @@ async def selenium_lifespan(_server: MCPServer):
     vision_judge = VisionJudge()
 
     try:
-        yield {"driver": driver, "screenshot_dir": screenshot_dir, "run_id": run_id, "vision_judge": vision_judge}
+        yield {
+            "driver": driver,
+            "screenshot_dir": screenshot_dir,
+            "run_id": run_id,
+            "vision_judge": vision_judge,
+            "element_refs": {},
+        }
     finally:
         await asyncio.to_thread(driver.quit)
 
@@ -67,10 +77,28 @@ def _vision_judge(ctx: Context) -> VisionJudge:
     return ctx.request_context.lifespan_context["vision_judge"]
 
 
-def _el(driver: webdriver.chrome.webdriver.WebDriver, ref):
-    els = driver.find_elements(By.CSS_SELECTOR, f'[data-agent-ref="{ref}"]')
+def _element_refs(ctx: Context):
+    return ctx.request_context.lifespan_context["element_refs"]
+
+
+def _filter_ref(refs: dict, now: float):
+    for key, record in list(refs.items()):
+        if now - record["updated_at"] >= ELEMENT_REF_TTL_SECONDS:
+            del refs[key]
+
+
+def _el(ctx: Context, selector: str):
+    driver = _driver(ctx)
+    refs = _element_refs(ctx)
+    now = time.monotonic()
+
+    _filter_ref(refs, now)
+    if selector not in refs:
+        raise ValueError("The selector does not exist or has expired; please call get_page_snapshot again.")
+    els = driver.find_elements(By.CSS_SELECTOR, selector)
     if not els:
-        raise ValueError(f"ref {ref} 不存在或已过期，请重新调用 get_page_snapshot")
+        raise ValueError("The selector does not exist or has expired; please call get_page_snapshot again.")
+    refs[selector]["updated_at"] = now
     return els[0]
 
 
@@ -93,12 +121,20 @@ def get_page_snapshot(ctx: Context) -> str:
     Call this whenever you need to verify the page state following an action."""
     driver = _driver(ctx)
     elements = driver.execute_script(SNAPSHOT_JS)
+    refs = _element_refs(ctx)
+    now = time.monotonic()
+
+    _filter_ref(refs, now)
+    for element in elements:
+        selector = element["selector"]
+        record = refs.setdefault(selector, {})
+        record.update({key: value for key, value in element.items() if key != "selector"})
+        record["updated_at"] = now
     return json.dumps(
         {
             "url": driver.current_url,
             "title": driver.title,
             "elements": elements,
-            "visible_text": _body_text(driver)[:1500],
         },
         ensure_ascii=False,
     )
@@ -147,7 +183,7 @@ def refresh(ctx: Context, case_id: Annotated[str, "The CaseId associated with th
 @mcp.tool()
 def click(
     ctx: Context,
-    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    selector: Annotated[str, "The CSS selector of an element from get_page_snapshot"],
     case_id: Annotated[str, "The CaseId associated with the current process"],
 ) -> str:
     """Click the element corresponding to the ref"""
@@ -155,13 +191,8 @@ def click(
     screenshot_dir = _screenshot_dir(ctx)
 
     before = driver.current_url
-    try:
-        _el(driver, ref).click()
-    except ValueError:
-        return json.dumps(
-            {"error": f"The ref({ref}) does not exist or has expired; please call get_page_snapshot again."},
-            ensure_ascii=False,
-        )
+    _el(ctx, selector).click()
+
     time.sleep(0.5)
     after = driver.current_url
 
@@ -178,7 +209,7 @@ def click(
 @mcp.tool()
 def type_text(
     ctx: Context,
-    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    selector: Annotated[str, "The CSS selector of an element from get_page_snapshot"],
     text: str,
     case_id: Annotated[str, "The CaseId associated with the current process"],
     press_enter: bool = False,
@@ -187,13 +218,7 @@ def type_text(
     driver = _driver(ctx)
     screenshot_dir = _screenshot_dir(ctx)
 
-    try:
-        el = _el(driver, ref)
-    except ValueError:
-        return json.dumps(
-            {"error": f"The ref({ref}) does not exist or has expired; please call get_page_snapshot again."},
-            ensure_ascii=False,
-        )
+    el = _el(ctx, selector)
     el.clear()
     el.send_keys(text)
     if press_enter:
@@ -206,7 +231,7 @@ def type_text(
 @mcp.tool()
 def select_option(
     ctx: Context,
-    ref: Annotated[str, "One of the elements in the list of elements obtained via get_page_snapshot"],
+    selector: Annotated[str, "The CSS selector of an element from get_page_snapshot"],
     text: str,
     case_id: Annotated[str, "The CaseId associated with the current process"],
 ) -> str:
@@ -214,13 +239,7 @@ def select_option(
     driver = _driver(ctx)
     screenshot_dir = _screenshot_dir(ctx)
 
-    try:
-        el = _el(driver, ref)
-    except ValueError:
-        return json.dumps(
-            {"error": f"The ref({ref}) does not exist or has expired; please call get_page_snapshot again."},
-            ensure_ascii=False,
-        )
+    el = _el(ctx, selector)
     Select(el).select_by_visible_text(text)
 
     screenshot_path = _get_screenshot(driver, screenshot_dir, case_id)
